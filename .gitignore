@@ -1,0 +1,7 @@
+*.class
+bin/
+out/
+target/
+.vscode/.classpath
+.vscode/.project
+.vscode/.settings/

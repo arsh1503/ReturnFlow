@@ -1,4 +1,3 @@
-
 package shared;
 
 import java.sql.*;
@@ -9,7 +8,7 @@ public class DatabaseConnection {
 
         String url = "jdbc:mysql://localhost:3306/ReturnFlow";
         String userName = "root";
-        String password = "PASSWORD";
+        String password = "dbms";
 
         Connection con = null;
 
@@ -22,19 +21,5 @@ public class DatabaseConnection {
         }
 
         return con;
-    }
-
-    public static void main(String[] args) {
-
-        Connection con = getConnection();
-
-        try {
-            if (con != null) {
-                con.close();
-                System.out.println("Connection closed successfully!");
-            }
-        } catch (Exception e) {
-            System.out.println(e);
-        }
     }
 }

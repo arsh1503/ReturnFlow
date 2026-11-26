@@ -3,7 +3,7 @@ package member1;
 import java.sql.*;
 import shared.DatabaseConnection;
 
-public class ReturnDAO {
+public class ReturnDatabaseHandler {
 
     public boolean addReturnRequest(ReturnRequest request) {
 

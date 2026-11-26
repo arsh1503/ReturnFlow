@@ -65,10 +65,9 @@ public class Main {
         ReturnRequest request = new ReturnRequest(
                 orderItemId,
                 quantity,
-                reason
-        );
+                reason);
 
-        ReturnDAO dao = new ReturnDAO();
+        ReturnDatabaseHandler dao = new ReturnDatabaseHandler();
 
         boolean result = dao.addReturnRequest(request);
 
@@ -112,8 +111,8 @@ public class Main {
                     System.out.print("Enter Alert ID: ");
                     int alertId = sc.nextInt();
 
-                    System.out.println("1. Approve Alert");
-                    System.out.println("2. Reject Alert");
+                    System.out.println("1. Approve Alert (False Positive)");
+                    System.out.println("2. Reject Alert (Fraud Confirmed)");
 
                     System.out.print("Enter decision: ");
                     int decision = sc.nextInt();

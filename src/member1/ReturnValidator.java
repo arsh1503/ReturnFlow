@@ -2,6 +2,8 @@ package member1;
 
 import java.sql.*;
 import shared.DatabaseConnection;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 
 public class ReturnValidator {
 
@@ -47,9 +49,10 @@ public class ReturnValidator {
                     return false;
                 }
 
-                long difference = java.time.temporal.ChronoUnit.DAYS.between(
-                        deliveryDate.toLocalDate(),
-                        java.time.LocalDate.now());
+                LocalDate delivery = deliveryDate.toLocalDate();
+                LocalDate today = LocalDate.now();
+
+                long difference = ChronoUnit.DAYS.between(delivery, today);
 
                 if (difference < 0 || difference > returnWindow) {
                     System.out.println("Return window has expired or is invalid.");

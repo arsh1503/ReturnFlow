@@ -14,80 +14,81 @@ public class ReturnDatabaseHandler {
                 request.getQuantityRequested());
 
         if (!eligible) {
-            System.out.println("Return request rejected by eligibility rules.");
             return false;
         }
 
-        Connection con = DatabaseConnection.getConnection();
+        String query = "INSERT INTO return_requests " +
+                "(order_item_id, quantity_requested, reason, request_date, status) " +
+                "VALUES (?, ?, ?, CURDATE(), ?)";
 
-        try {
+        String customerQuery = "SELECT o.customer_id " +
+                "FROM order_items oi " +
+                "JOIN orders o ON oi.order_id = o.order_id " +
+                "WHERE oi.order_item_id = ?";
 
-            String query = "INSERT INTO return_requests " +
-                    "(order_item_id, quantity_requested, reason, request_date, status) " +
-                    "VALUES (?, ?, ?, CURDATE(), ?)";
+        int customerId = 0;
 
-            PreparedStatement ps = con.prepareStatement(
-                    query, Statement.RETURN_GENERATED_KEYS);
+        try (Connection con = DatabaseConnection.getConnection()) {
 
-            ps.setInt(1, request.getOrderItemId());
-            ps.setInt(2, request.getQuantityRequested());
-            ps.setString(3, request.getReason());
-            ps.setString(4, request.getStatus());
+            if (con == null) {
+                System.out.println("Database connection failed.");
+                return false;
+            }
 
-            int rows = ps.executeUpdate();
+            try (PreparedStatement ps = con.prepareStatement(
+                    query, Statement.RETURN_GENERATED_KEYS)) {
 
-            if (rows > 0) {
+                ps.setInt(1, request.getOrderItemId());
+                ps.setInt(2, request.getQuantityRequested());
+                ps.setString(3, request.getReason());
+                ps.setString(4, request.getStatus());
 
-                ResultSet rs = ps.getGeneratedKeys();
+                int rows = ps.executeUpdate();
 
-                if (rs.next()) {
-                    request.setReturnId(rs.getInt(1));
+                if (rows == 0) {
+                    System.out.println("Failed to submit return request.");
+                    return false;
                 }
 
-                int customerId = 0;
+                try (ResultSet rs = ps.getGeneratedKeys()) {
+                    if (rs.next()) {
+                        request.setReturnId(rs.getInt(1));
+                    } else {
+                        System.out.println("Could not retrieve Return ID.");
+                        return false;
+                    }
+                }
+            }
 
-                String customerQuery = "SELECT o.customer_id " +
-                        "FROM order_items oi " +
-                        "JOIN orders o ON oi.order_id = o.order_id " +
-                        "WHERE oi.order_item_id = ?";
-
-                PreparedStatement customerPs = con.prepareStatement(customerQuery);
+            try (PreparedStatement customerPs =
+                    con.prepareStatement(customerQuery)) {
 
                 customerPs.setInt(1, request.getOrderItemId());
 
-                ResultSet customerRs = customerPs.executeQuery();
-
-                if (customerRs.next()) {
-                    customerId = customerRs.getInt("customer_id");
+                try (ResultSet customerRs = customerPs.executeQuery()) {
+                    if (customerRs.next()) {
+                        customerId = customerRs.getInt("customer_id");
+                    }
                 }
-
-                customerRs.close();
-                customerPs.close();
-
-                System.out.println("Return request submitted successfully!");
-                System.out.println("Return ID: " + request.getReturnId());
-
-                rs.close();
-                ps.close();
-                con.close();
-
-                if (customerId > 0) {
-
-                    FraudDetector detector = new FraudDetector();
-
-                    detector.checkCustomerFraud(customerId, request.getReturnId());
-                }
-
-                return true;
             }
 
-            ps.close();
-            con.close();
-
-        } catch (Exception e) {
-            System.out.println(e);
+        } catch (SQLException e) {
+            System.out.println("Error submitting return: " + e.getMessage());
+            return false;
         }
 
-        return false;
+        System.out.println("Return request submitted successfully!");
+        System.out.println("Return ID: " + request.getReturnId());
+
+        // Run fraud detection after successfully saving the request.
+        if (customerId > 0) {
+
+            FraudDetector detector = new FraudDetector();
+
+            detector.checkCustomerFraud(
+                    customerId, request.getReturnId());
+        }
+
+        return true;
     }
 }

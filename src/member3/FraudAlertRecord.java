@@ -2,7 +2,6 @@ package member3;
 
 import java.time.LocalDate;
 
-/** Read-only view of one row of the fraud_alerts table (with customer name). */
 public class FraudAlertRecord {
 
     private final int alertId;

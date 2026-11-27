@@ -8,10 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import shared.DatabaseConnection;
 
-/**
- * Read-only JDBC access for Member 3's features.
- * Uses PreparedStatement, ResultSet and try-with-resources.
- */
+
 public class ReturnRecordDAO {
 
     // Query compatible with the integrated ReturnFlow database schema.

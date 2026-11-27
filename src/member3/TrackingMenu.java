@@ -4,13 +4,6 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.Scanner;
 
-/**
- * Menu for Member 3: Live Tracking, Business Analytics & Audit Export.
- *
- * To plug it into the main application, call from the main menu:
- *     member3.TrackingMenu.run(sc);
- * It can also be started on its own (see main below).
- */
 public class TrackingMenu {
 
     public static void main(String[] args) {

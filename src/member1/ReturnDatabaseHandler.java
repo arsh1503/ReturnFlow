@@ -80,7 +80,6 @@ public class ReturnDatabaseHandler {
         System.out.println("Return request submitted successfully!");
         System.out.println("Return ID: " + request.getReturnId());
 
-        // Run fraud detection after successfully saving the request.
         if (customerId > 0) {
 
             FraudDetector detector = new FraudDetector();

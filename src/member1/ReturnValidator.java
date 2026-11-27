@@ -9,7 +9,6 @@ public class ReturnValidator {
 
     public boolean isEligible(int orderItemId, int quantity) {
 
-        // Check basic input first.
         if (orderItemId <= 0) {
             System.out.println("Invalid Order Item ID. Enter a valid ID.");
             return false;
@@ -62,7 +61,6 @@ public class ReturnValidator {
                     Date deliveryDate = rs.getDate("delivery_date");
                     int returnWindow = rs.getInt("return_window_days");
 
-                    // Check order delivery status.
                     if (!"DELIVERED".equalsIgnoreCase(orderStatus)) {
                         System.out.println(
                                 "Return rejected: Order has not been delivered.");
@@ -70,7 +68,6 @@ public class ReturnValidator {
                         return false;
                     }
 
-                    // Check delivery date.
                     if (deliveryDate == null) {
                         System.out.println(
                                 "Return rejected: Delivery date is missing.");
@@ -89,7 +86,6 @@ public class ReturnValidator {
                     long daysElapsed =
                             ChronoUnit.DAYS.between(delivery, today);
 
-                    // Check return window.
                     if (daysElapsed > returnWindow) {
 
                         System.out.println("Return rejected: Return window expired.");
@@ -101,7 +97,6 @@ public class ReturnValidator {
                         return false;
                     }
 
-                    // Check remaining quantity.
                     if (remainingQuantity <= 0) {
                         System.out.println(
                                 "Return rejected: No remaining quantity available.");
@@ -124,7 +119,6 @@ public class ReturnValidator {
                         return false;
                     }
 
-                    // All checks passed.
                     System.out.println("Return request is eligible!");
                     System.out.println("Product purchased quantity: "
                             + purchasedQuantity);

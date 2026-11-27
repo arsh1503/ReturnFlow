@@ -9,11 +9,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * Feature 3 - Audit Report Export.
- * Writes ReturnFlow_Audit_Report.txt using FileWriter + BufferedWriter
- * (Syllabus: File Handling with try-with-resources).
- */
 public class AuditReportExporter {
 
     public static final String DEFAULT_FILE_NAME = "ReturnFlow_Audit_Report.txt";

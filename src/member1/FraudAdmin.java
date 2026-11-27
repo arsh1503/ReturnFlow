@@ -4,8 +4,6 @@ import shared.DatabaseConnection;
 
 public class FraudAdmin {
 
-    // Display all pending fraud alerts
-
     public void viewPendingAlerts() {
 
         Connection con = DatabaseConnection.getConnection();

@@ -3,16 +3,9 @@ package member3;
 import java.time.LocalDate;
 import java.util.Set;
 
-/**
- * One fully-joined view of a return: request + customer + product +
- * inspection + refund + replacement. Built by ReturnRecordDAO and used by
- * the tracker, the analytics (Streams) and the audit report.
- */
+
 public class ReturnRecord {
 
-    // Refund statuses that mean "money has NOT been paid out".
-    // Anything else (COMPLETED, PROCESSED, PAID ...) counts as paid.
-    // If your teammate uses a different "failed" word, add it here.
     private static final Set<String> NOT_PAID_STATUSES =
             Set.of("PENDING", "FAILED", "CANCELLED", "REJECTED");
 

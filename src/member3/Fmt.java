@@ -3,7 +3,6 @@ package member3;
 import java.time.LocalDate;
 import java.util.Locale;
 
-/** Small text-formatting helpers shared by the tracker, dashboard and report. */
 public final class Fmt {
 
     private Fmt() { }

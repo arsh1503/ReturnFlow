@@ -2,18 +2,13 @@ package member3;
 
 import java.util.List;
 
-/**
- * Feature 1 - Customer Return Tracker.
- * Turns a ReturnRecord into a live progress timeline:
- * Request -> Eligibility -> Inspection -> Refund/Replacement -> Closed.
- */
+
 public class ReturnTracker {
 
     private static final int TOTAL_STAGES = 5;
 
-    private int doneStages;   // reset for every timeline
+    private int doneStages;
 
-    /** Full timeline for one return. */
     public void showTimeline(ReturnRecord r) {
 
         doneStages = 0;

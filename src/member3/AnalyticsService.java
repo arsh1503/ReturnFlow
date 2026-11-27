@@ -8,11 +8,6 @@ import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/**
- * Feature 2 - Admin Analytics.
- * All figures are computed with Java Streams (filter / map / mapToDouble /
- * groupingBy / sorted / limit / distinct) over records loaded from the database.
- */
 public class AnalyticsService {
 
     private static final int TOP_PRODUCTS = 3;

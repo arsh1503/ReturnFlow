@@ -4,11 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Result object produced by AnalyticsService (plain data holder).
- * summaryLines() renders it as text so the dashboard and the audit report
- * always show exactly the same numbers.
- */
 public class AnalyticsSummary {
 
     // ---- returns ----

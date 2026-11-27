@@ -11,8 +11,6 @@ public class FraudDetector {
 
         try {
 
-            // Rule 1: Too many return requests
-
             String query1 = "SELECT COUNT(*) AS total_returns " +
                     "FROM return_requests rr " +
                     "JOIN order_items oi ON rr.order_item_id = oi.order_item_id " +
@@ -35,13 +33,13 @@ public class FraudDetector {
                             returnId,
                             "TOO_MANY_RETURNS",
                             "Customer submitted more than 3 return requests in 30 days.");
+                            return;
                 }
             }
 
             rs1.close();
             ps1.close();
 
-            // Rule 2: Repeated damaged-product claims
 
             String query2 = "SELECT COUNT(*) AS damaged_claims " +
                     "FROM return_requests rr " +
@@ -66,13 +64,13 @@ public class FraudDetector {
                             returnId,
                             "REPEATED_DAMAGED_CLAIMS",
                             "Customer submitted 3 or more damaged-product claims in 30 days.");
+                            return;
                 }
             }
 
             rs2.close();
             ps2.close();
-
-            // Rule 3: High-value return spike
+                
 
             String query3 = "SELECT COALESCE(SUM(rr.quantity_requested * oi.unit_price), 0) AS total_value " +
                     "FROM return_requests rr " +
@@ -96,6 +94,7 @@ public class FraudDetector {
                             returnId,
                             "HIGH_VALUE_RETURNS",
                             "Customer has return requests worth more than Rs. 50,000 in 30 days.");
+                            return;
                 }
             }
 

@@ -1,10 +1,11 @@
 package member3;
 
+
 public class RecordNotFoundException extends Exception {
 
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 1L;   
 
     public RecordNotFoundException(String message) {
-        super(message);
+        super(message);    
     }
 }

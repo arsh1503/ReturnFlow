@@ -1,109 +1,65 @@
 package member3;
 
-import java.util.Collection;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
-import java.util.function.Function;
-import java.util.stream.Collectors;
+
 
 public class AnalyticsService {
-
-    private static final int TOP_PRODUCTS = 3;
 
     public AnalyticsSummary analyze(List<ReturnRecord> returns, List<FraudAlertRecord> alerts) {
 
         AnalyticsSummary s = new AnalyticsSummary();
 
-        // ---------- returns ----------
+        
         s.totalRequests = returns.size();
 
         s.totalCustomers = returns.stream()
-                .map(ReturnRecord::getCustomerId)
+                .map(r -> r.getCustomerId())
                 .distinct()
                 .count();
 
-        s.processedReturns = returns.stream().filter(ReturnRecord::isProcessed).count();
-        s.pendingReturns = s.totalRequests - s.processedReturns;
+        s.processedReturns = returns.stream().filter(r -> r.isProcessed()).count();
 
-        s.rejectedReturns = returns.stream().filter(ReturnRecord::isRejected).count();
+        s.pendingReturns   = returns.stream().filter(r -> r.getStatus().equals("PENDING")).count();
+        s.approvedReturns  = returns.stream().filter(r -> r.getStatus().equals("APPROVED")).count();
+        s.inspectedReturns = returns.stream().filter(r -> r.getStatus().equals("INSPECTED")).count();
+        s.completedReturns = returns.stream().filter(r -> r.getStatus().equals("COMPLETED")).count();
+        s.rejectedReturns  = returns.stream().filter(r -> r.isRejected()).count();
 
+        // value of all rejected items: keep rejected, take their value, add up
         s.rejectedValue = returns.stream()
-                .filter(ReturnRecord::isRejected)
-                .mapToDouble(ReturnRecord::getGrossValue)
+                .filter(r -> r.isRejected())
+                .mapToDouble(r -> r.getGrossValue())
                 .sum();
 
-        s.statusBreakdown = countBy(returns, r -> r.getStatus().toUpperCase());
-
-        // ---------- money ----------
-        s.refundsPaidCount = returns.stream().filter(ReturnRecord::isRefundPaid).count();
+        // ---------------- money ----------------
+        s.refundsPaidCount = returns.stream().filter(r -> r.isRefundPaid()).count();
 
         s.totalRefundPaid = returns.stream()
-                .filter(ReturnRecord::isRefundPaid)
-                .mapToDouble(ReturnRecord::getRefundAmount)
+                .filter(r -> r.isRefundPaid())
+                .mapToDouble(r -> r.getRefundAmount())
                 .sum();
 
-        s.refundsPendingCount = returns.stream()
-                .filter(r -> r.hasRefund() && !r.isRefundPaid())
-                .count();
-
-        s.totalRefundPending = returns.stream()
-                .filter(r -> r.hasRefund() && !r.isRefundPaid())
-                .mapToDouble(ReturnRecord::getRefundAmount)
-                .sum();
-
+        // getDeduction() already gives 0 for returns that were not refunded
         s.totalDeductionsSaved = returns.stream()
-                .mapToDouble(ReturnRecord::getDeduction)
+                .mapToDouble(r -> r.getDeduction())
                 .sum();
 
-        s.replacementsCompleted = returns.stream().filter(ReturnRecord::isReplacementDone).count();
+        s.replacementsCompleted = returns.stream().filter(r -> r.isReplacementDone()).count();
 
-        // ---------- fraud ----------
+        // ---------------- inspection results ----------------
+        s.intactCount    = returns.stream().filter(r -> "INTACT".equals(r.getInspectionCondition())).count();
+        s.damagedCount   = returns.stream().filter(r -> "DAMAGED".equals(r.getInspectionCondition())).count();
+        s.wrongItemCount = returns.stream().filter(r -> "WRONG_ITEM".equals(r.getInspectionCondition())).count();
+
+        // ---------------- fraud ----------------
         s.totalFraudAlerts = alerts.size();
-        s.pendingAlerts = alerts.stream().filter(FraudAlertRecord::isPending).count();
-        s.clearedAlerts = alerts.stream().filter(FraudAlertRecord::isCleared).count();
-        s.confirmedAlerts = alerts.stream().filter(FraudAlertRecord::isConfirmed).count();
+        s.pendingAlerts    = alerts.stream().filter(a -> a.isPending()).count();
+        s.clearedAlerts    = alerts.stream().filter(a -> a.isCleared()).count();
+        s.confirmedAlerts  = alerts.stream().filter(a -> a.isConfirmed()).count();
 
-        s.flaggedReturns = alerts.stream().map(FraudAlertRecord::getReturnId).distinct().count();
-        s.flaggedCustomers = alerts.stream().map(FraudAlertRecord::getCustomerId).distinct().count();
-        s.alertsByRule = countBy(alerts, FraudAlertRecord::getRuleType);
-
-        // ---------- insights ----------
-        // units returned per product -> sorted high to low -> top N
-        Map<String, Integer> unitsPerProduct = returns.stream()
-                .collect(Collectors.groupingBy(
-                        ReturnRecord::getProductName,
-                        Collectors.summingInt(ReturnRecord::getQuantityRequested)));
-
-        s.topReturnedProducts = unitsPerProduct.entrySet().stream()
-                .sorted(Map.Entry.<String, Integer>comparingByValue().reversed()
-                        .thenComparing(Map.Entry.comparingByKey()))
-                .limit(TOP_PRODUCTS)
-                .collect(Collectors.toMap(
-                        Map.Entry::getKey,
-                        Map.Entry::getValue,
-                        (a, b) -> a,
-                        LinkedHashMap::new));      // LinkedHashMap keeps the sorted order
-
-        s.conditionBreakdown = returns.stream()
-                .filter(ReturnRecord::isInspected)
-                .collect(Collectors.groupingBy(
-                        ReturnRecord::getInspectionCondition,
-                        TreeMap::new,
-                        Collectors.counting()));
+        s.flaggedReturns = alerts.stream().map(a -> a.getReturnId()).distinct().count();
+        s.flaggedCustomers = alerts.stream().map(a -> a.getCustomerId()).distinct().count();
 
         return s;
-    }
-
-    /**
-     * Generic helper (Syllabus: Generics + functional interfaces):
-     * counts how many items fall under each key, with keys in sorted order.
-     */
-    private static <T, K extends Comparable<K>> Map<K, Long> countBy(
-            Collection<T> items, Function<T, K> keyExtractor) {
-
-        return items.stream()
-                .collect(Collectors.groupingBy(keyExtractor, TreeMap::new, Collectors.counting()));
     }
 }

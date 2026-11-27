@@ -1,8 +1,11 @@
 package member3;
+
 import java.io.File;
+import java.io.IOException;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Scanner;
+
 
 public class TrackingMenu {
 
@@ -23,57 +26,50 @@ public class TrackingMenu {
             System.out.println("1. Track a Return (by Return ID)");
             System.out.println("2. Track Returns of a Customer (by Customer ID)");
             System.out.println("3. Admin Analytics Dashboard");
-            System.out.println("4. Export Audit Report (" + AuditReportExporter.DEFAULT_FILE_NAME + ")");
+            System.out.println("4. Export Audit Report");
             System.out.println("5. Back");
 
-            int choice = readInt(sc, "Enter your choice: ");
+            int choice = readNumber(sc, "Enter your choice: ");
 
             try {
-                switch (choice) {
+                if (choice == 1) {
+                    int returnId = readNumber(sc, "Enter Return ID: ");
+                    ReturnRecord r = dao.findByReturnId(returnId);
+                    tracker.showTimeline(r);
 
-                    case 1:
-                        int returnId = readInt(sc, "Enter Return ID: ");
-                        tracker.showTimeline(dao.findByReturnId(returnId));
-                        break;
+                } else if (choice == 2) {
+                    trackCustomer(sc, dao, tracker);
 
-                    case 2:
-                        trackCustomer(sc, dao, tracker);
-                        break;
+                } else if (choice == 3) {
+                    showDashboard(dao);
 
-                    case 3:
-                        showDashboard(dao);
-                        break;
+                } else if (choice == 4) {
+                    exportReport(dao);
 
-                    case 4:
-                        exportReport(dao);
-                        break;
+                } else if (choice == 5) {
+                    return;                       
 
-                    case 5:
-                        return;
-
-                    default:
-                        System.out.println("Invalid choice. Try again.");
+                } else {
+                    System.out.println("Invalid choice. Try again.");
                 }
 
             } catch (RecordNotFoundException e) {
-                System.out.println("\n" + e.getMessage());
+                System.out.println("\n" + e.getMessage());    
 
             } catch (SQLException e) {
                 System.out.println("\nDatabase error: " + e.getMessage());
 
-            } catch (java.io.IOException e) {
+            } catch (IOException e) {
                 System.out.println("\nCould not write the report file: " + e.getMessage());
             }
         }
     }
 
-    // ------------------------------------------------------------------
-
+    
     private static void trackCustomer(Scanner sc, ReturnRecordDAO dao, ReturnTracker tracker)
             throws SQLException, RecordNotFoundException {
 
-        int customerId = readInt(sc, "Enter Customer ID: ");
-
+        int customerId = readNumber(sc, "Enter Customer ID: ");
         List<ReturnRecord> records = dao.findByCustomerId(customerId);
 
         if (records.isEmpty()) {
@@ -83,50 +79,59 @@ public class TrackingMenu {
 
         tracker.showCustomerSummary(records);
 
-        int returnId = readInt(sc, "Enter a Return ID for full progress (0 to skip): ");
+        int returnId = readNumber(sc, "Enter a Return ID for full progress (0 to skip): ");
 
         if (returnId != 0) {
-            // look inside the list we already loaded - only this customer's returns are allowed
-            records.stream()
-                    .filter(r -> r.getReturnId() == returnId)
-                    .findFirst()
-                    .ifPresentOrElse(tracker::showTimeline,
-                            () -> System.out.println("Return ID " + returnId
-                                    + " does not belong to this customer."));
+            boolean found = false;
+
+           
+            for (ReturnRecord r : records) {
+                if (r.getReturnId() == returnId) {
+                    tracker.showTimeline(r);
+                    found = true;
+                }
+            }
+            if (!found) {
+                System.out.println("Return ID " + returnId + " does not belong to this customer.");
+            }
         }
     }
 
+    
     private static void showDashboard(ReturnRecordDAO dao) throws SQLException {
 
-        AnalyticsSummary summary = new AnalyticsService()
-                .analyze(dao.findAll(), dao.findAllFraudAlerts());
+        AnalyticsService service = new AnalyticsService();
+        AnalyticsSummary summary = service.analyze(dao.findAll(), dao.findAllFraudAlerts());
 
         System.out.println();
         System.out.println("==================================================================");
         System.out.println("                  RETURNFLOW ADMIN ANALYTICS DASHBOARD");
         System.out.println("==================================================================");
-        summary.summaryLines().forEach(System.out::println);
+        for (String line : summary.summaryLines()) {
+            System.out.println(line);
+        }
         System.out.println("==================================================================");
     }
 
-    private static void exportReport(ReturnRecordDAO dao) throws SQLException, java.io.IOException {
+   
+    private static void exportReport(ReturnRecordDAO dao) throws SQLException, IOException {
 
         List<ReturnRecord> returns = dao.findAll();
         List<FraudAlertRecord> alerts = dao.findAllFraudAlerts();
         AnalyticsSummary summary = new AnalyticsService().analyze(returns, alerts);
 
-        File file = new AuditReportExporter()
-                .export(returns, alerts, summary, AuditReportExporter.DEFAULT_FILE_NAME);
+        AuditReportExporter exporter = new AuditReportExporter();
+        File file = exporter.export(returns, alerts, summary, AuditReportExporter.DEFAULT_FILE_NAME);
 
         System.out.println("\nAudit report generated successfully!");
-        System.out.println("Location: " + file.getAbsolutePath());
+        System.out.println("Saved at: " + file.getAbsolutePath());
     }
 
-    /** Reads a whole line and converts it to int, asking again on bad input (no crash). */
-    private static int readInt(Scanner sc, String prompt) {
+    
+    private static int readNumber(Scanner sc, String message) {
 
         while (true) {
-            System.out.print(prompt);
+            System.out.print(message);
             String text = sc.nextLine().trim();
 
             try {

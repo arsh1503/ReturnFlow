@@ -2,139 +2,144 @@ package member3;
 
 import java.util.List;
 
-
 public class ReturnTracker {
 
-    private static final int TOTAL_STAGES = 5;
-
-    private int doneStages;
-
+   
     public void showTimeline(ReturnRecord r) {
 
-        doneStages = 0;
+        int doneStages = 0;    
 
         System.out.println();
-        System.out.println(Fmt.line('=', 66));
+        System.out.println("=".repeat(66));
         System.out.println(" RETURN TRACKER  -  Return ID " + r.getReturnId());
-        System.out.println(Fmt.line('=', 66));
+        System.out.println("=".repeat(66));
         System.out.println(" Customer : " + r.getCustomerName() + " (ID " + r.getCustomerId() + ")");
-        System.out.println(" Product  : " + r.getProductName() + "  x " + r.getQuantityRequested()
-                + "   [" + Fmt.money(r.getGrossValue()) + "]");
+        System.out.println(" Product  : " + r.getProductName() + "  x " + r.getQuantity()
+                + "   [" + money(r.getGrossValue()) + "]");
         System.out.println(" Status   : " + r.getStatus());
-        System.out.println(Fmt.line('-', 66));
+        System.out.println("-".repeat(66));
 
-        boolean rejected = r.isRejected();
+      
+        printStage("DONE", "1. Request submitted",
+                r.getRequestDate() + " | Reason: " + r.getReason());
+        doneStages++;
 
-        // Stage 1 - request is always done (the row exists)
-        stage("DONE", "1. Request submitted",
-                Fmt.date(r.getRequestDate()) + " | Reason: " + Fmt.orDash(r.getReason()));
-
-        // Stage 2 - eligibility + fraud screening
-        if (rejected) {
-            stage("STOP", "2. Eligibility / review", "Rejected - " + Fmt.orDash(r.getRejectionReason()));
-        } else if (r.getPendingAlertCount() > 0) {
-            stage("WAIT", "2. Eligibility / review",
-                    "Held for fraud review (" + r.getPendingAlertCount() + " open alert)");
-        } else {
-            String note = r.getFraudAlertCount() > 0 ? "Accepted (fraud alert reviewed & cleared)"
-                                                     : "Accepted";
-            stage("DONE", "2. Eligibility / review", note);
-        }
-
-        // Stage 3 - inspection
-        if (rejected) {
-            stage("SKIP", "3. Product inspection", "Not applicable");
-        } else if (r.isInspected()) {
-            stage("DONE", "3. Product inspection",
-                    Fmt.date(r.getInspectionDate()) + " | Condition: " + r.getInspectionCondition()
-                    + " | Result: " + Fmt.orDash(r.getInspectionResult()));
-            if (r.getInspectionRemarks() != null && !r.getInspectionRemarks().isBlank()) {
-                System.out.println("                          Remarks: " + r.getInspectionRemarks());
+        
+        if (r.isRejected() && !r.isInspected()) {
+            String why = "Rejected";
+            if (r.getRejectionReason() != null) {
+                why = "Rejected - " + r.getRejectionReason();
             }
+            printStage("STOP", "2. Review", why);
+        } else if (r.getPendingAlertCount() > 0) {
+            printStage("WAIT", "2. Review", "Held for fraud review");
         } else {
-            stage("WAIT", "3. Product inspection", "Awaiting inspection");
+            printStage("DONE", "2. Review", "Accepted");
+            doneStages++;
         }
 
-        // Stage 4 - refund / replacement
-        if (rejected) {
-            stage("SKIP", "4. Refund / replacement", "Not applicable");
-        } else if (r.hasRefund()) {
-            stage(r.isRefundPaid() ? "DONE" : "WAIT", "4. Refund",
-                    Fmt.money(r.getRefundAmount()) + " | " + r.getRefundStatus()
-                    + " | " + Fmt.date(r.getRefundDate()));
+     
+        if (r.isInspected()) {
+            printStage("DONE", "3. Product inspection", "Condition: " + r.getInspectionCondition());
+            doneStages++;
+        } else if (r.isRejected()) {
+            printStage("SKIP", "3. Product inspection", "Not needed");
+        } else {
+            printStage("WAIT", "3. Product inspection", "Waiting for inspection");
+        }
+
+      
+        if (r.hasRefund()) {
+            String detail = money(r.getRefundAmount()) + " | " + r.getProcessedDate();
+            if (r.isRefundPaid()) {
+                printStage("DONE", "4. Refund", detail);
+                doneStages++;
+            } else {
+                printStage("WAIT", "4. Refund", detail);
+            }
             if (r.getDeduction() > 0) {
-                System.out.println("                          Deduction applied: " + Fmt.money(r.getDeduction()));
+                System.out.println("                          Deduction applied: " + money(r.getDeduction()));
             }
         } else if (r.hasReplacement()) {
-            stage(r.isReplacementDone() ? "DONE" : "WAIT", "4. Replacement",
-                    r.getReplacementProduct() + " | " + r.getReplacementStatus()
-                    + " | " + Fmt.date(r.getReplacementDate()));
+            if (r.isReplacementDone()) {
+                printStage("DONE", "4. Replacement", "Replacement given | " + r.getProcessedDate());
+                doneStages++;
+            } else {
+                printStage("WAIT", "4. Replacement", "In progress");
+            }
+        } else if (r.isRejected()) {
+            printStage("SKIP", "4. Refund / replacement", "Not applicable");
         } else {
-            stage("WAIT", "4. Refund / replacement", "Awaiting decision");
+            printStage("WAIT", "4. Refund / replacement", "Waiting for decision");
         }
 
-        // Stage 5 - closed
-        if (rejected) {
-            stage("STOP", "5. Case closed", "Closed - request rejected");
+       
+        if (r.isRejected()) {
+            printStage("STOP", "5. Case closed", "Closed - request rejected");
         } else if (r.isRefundPaid() || r.isReplacementDone()) {
-            stage("DONE", "5. Case closed", "Completed");
+            printStage("DONE", "5. Case closed", "Completed");
+            doneStages++;
         } else {
-            stage("WAIT", "5. Case closed", "Open");
+            printStage("WAIT", "5. Case closed", "Still open");
         }
 
-        System.out.println(Fmt.line('-', 66));
-        System.out.println(" Progress : " + progressBar(rejected));
-        System.out.println(Fmt.line('=', 66));
+    
+        System.out.println("-".repeat(66));
+        if (r.isRejected()) {
+            System.out.println(" Progress : [##########] CLOSED - REJECTED");
+        } else {
+            int percent = doneStages * 100 / 5;         // 3 done stages = 60 %
+            int hashes = percent / 10;                  // 60 % = 6 hashes
+            System.out.println(" Progress : [" + "#".repeat(hashes) + "-".repeat(10 - hashes)
+                    + "] " + percent + "% complete");
+        }
+        System.out.println("=".repeat(66));
     }
 
-    /** One-line-per-return table, used when a Customer ID is searched. */
+   
     public void showCustomerSummary(List<ReturnRecord> records) {
 
+        ReturnRecord first = records.get(0);
+
         System.out.println();
-        System.out.println(Fmt.line('=', 78));
-        System.out.println(" RETURNS FOR " + records.get(0).getCustomerName()
-                + " (Customer ID " + records.get(0).getCustomerId() + ")");
-        System.out.println(Fmt.line('=', 78));
+        System.out.println("=".repeat(78));
+        System.out.println(" RETURNS FOR " + first.getCustomerName() + " (Customer ID " + first.getCustomerId() + ")");
+        System.out.println("=".repeat(78));
         System.out.printf(" %-6s %-22s %-4s %-12s %-12s %s%n",
                 "RetID", "Product", "Qty", "Requested", "Status", "Stage");
-        System.out.println(Fmt.line('-', 78));
+        System.out.println("-".repeat(78));
 
-        records.forEach(r -> System.out.printf(" %-6d %-22s %-4d %-12s %-12s %s%n",
-                r.getReturnId(), Fmt.cut(r.getProductName(), 22), r.getQuantityRequested(),
-                Fmt.date(r.getRequestDate()), r.getStatus(), currentStage(r)));
-
-        System.out.println(Fmt.line('=', 78));
+        for (ReturnRecord r : records) {
+            System.out.printf(" %-6d %-22.22s %-4d %-12s %-12s %s%n",
+                    r.getReturnId(), r.getProductName(), r.getQuantity(),
+                    r.getRequestDate(), r.getStatus(), currentStage(r));
+        }
+        System.out.println("=".repeat(78));
     }
 
-    /** Short text describing where a return currently is (no printing). */
-    public String currentStage(ReturnRecord r) {
+   
+    private String currentStage(ReturnRecord r) {
 
-        if (r.isRejected())                        return "Closed (rejected)";
-        if (r.isRefundPaid() || r.isReplacementDone()) return "Completed";
-        if (r.getPendingAlertCount() > 0)          return "Fraud review";
-        if (r.hasRefund() || r.hasReplacement())   return "Resolution in progress";
-        if (r.isInspected())                       return "Inspected";
+        if (r.isRejected()) {
+            return "Closed (rejected)";
+        }
+        if (r.isRefundPaid() || r.isReplacementDone()) {
+            return "Completed";
+        }
+        if (r.getPendingAlertCount() > 0) {
+            return "Fraud review";
+        }
+        if (r.isInspected()) {
+            return "Inspected";
+        }
         return "Awaiting inspection";
     }
 
-    // ------------------------------------------------------------------
-
-    private void stage(String state, String name, String detail) {
-        if (state.equals("DONE")) {
-            doneStages++;
-        }
-        System.out.printf(" [%-4s] %-24s %s%n", state, name, detail);
-    }
-
-    private String progressBar(boolean rejected) {
-
-        if (rejected) {
-            return "[##########] CLOSED - REJECTED";
-        }
-
-        int percent = doneStages * 100 / TOTAL_STAGES;
-        int filled = percent / 10;
-
-        return "[" + "#".repeat(filled) + "-".repeat(10 - filled) + "] " + percent + "% complete";
+    private void printStage(String state, String name, String detail) {
+    System.out.println(" [" + state + "] " + name + " : " + detail);
+}
+    // 55000 becomes "Rs. 55,000.00"
+    private String money(double amount) {
+        return String.format("Rs. %,.2f", amount);
     }
 }

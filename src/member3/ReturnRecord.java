@@ -1,93 +1,43 @@
 package member3;
 
-import java.time.LocalDate;
-import java.util.Set;
-
 
 public class ReturnRecord {
 
-    private static final Set<String> NOT_PAID_STATUSES =
-            Set.of("PENDING", "FAILED", "CANCELLED", "REJECTED");
+   
+    private int returnId;
+    private int customerId;
+    private String customerName;
+    private String productName;
+    private int quantity;
+    private double unitPrice;
+    private String reason;
+    private String requestDate;
+    private String status;           
+    private String rejectionReason;
+    private String inspectionCondition;  
 
-    private final int returnId;
-    private final int orderItemId;
-    private final int customerId;
-    private final String customerName;
-    private final String productName;
-    private final int quantityRequested;
-    private final double unitPrice;
-    private final String reason;
-    private final LocalDate requestDate;
-    private final String status;
-    private final String rejectionReason;
+    private String resolutionType;    
+    private double refundAmount;
+    private double deductionAmount;
+    private String processedDate;
 
-    // Inspection (null when not inspected yet)
-    private String inspectionCondition;
-    private String inspectionResult;
-    private String inspectionRemarks;
-    private LocalDate inspectionDate;
-
-    // Refund (null when no refund row exists)
-    private Double refundAmount;
-    private String refundStatus;
-    private LocalDate refundDate;
-
-    // Replacement (null when no replacement row exists)
-    private String replacementProduct;
-    private String replacementStatus;
-    private LocalDate replacementDate;
-
-    private int fraudAlertCount;
+  
+    private int alertCount;
     private int pendingAlertCount;
 
-    public ReturnRecord(int returnId, int orderItemId, int customerId, String customerName,
-                        String productName, int quantityRequested, double unitPrice,
-                        String reason, LocalDate requestDate, String status,
-                        String rejectionReason) {
-        this.returnId = returnId;
-        this.orderItemId = orderItemId;
-        this.customerId = customerId;
-        this.customerName = customerName;
-        this.productName = productName;
-        this.quantityRequested = quantityRequested;
-        this.unitPrice = unitPrice;
-        this.reason = reason;
-        this.requestDate = requestDate;
-        this.status = status;
-        this.rejectionReason = rejectionReason;
-    }
-
-    // ---------- setters for the optional (LEFT JOIN) parts ----------
-
-    public void setInspection(String condition, String result, String remarks, LocalDate date) {
-        this.inspectionCondition = condition;
-        this.inspectionResult = result;
-        this.inspectionRemarks = remarks;
-        this.inspectionDate = date;
-    }
-
-    public void setRefund(Double amount, String status, LocalDate date) {
-        this.refundAmount = amount;
-        this.refundStatus = status;
-        this.refundDate = date;
-    }
-
-    public void setReplacement(String product, String status, LocalDate date) {
-        this.replacementProduct = product;
-        this.replacementStatus = status;
-        this.replacementDate = date;
-    }
-
-    public void setFraudAlerts(int total, int pending) {
-        this.fraudAlertCount = total;
-        this.pendingAlertCount = pending;
-    }
-
-    // ---------- derived helpers (used inside stream lambdas) ----------
-
-    /** Original value of the items being returned. */
+    
+   
     public double getGrossValue() {
-        return quantityRequested * unitPrice;
+        return quantity * unitPrice;
+    }
+
+    public boolean isRejected() {
+        return "REJECTED".equalsIgnoreCase(status);
+    }
+
+  
+    public boolean isProcessed() {
+        return !"PENDING".equalsIgnoreCase(status);
     }
 
     public boolean isInspected() {
@@ -95,61 +45,79 @@ public class ReturnRecord {
     }
 
     public boolean hasRefund() {
-        return refundAmount != null;
+        return "REFUND".equalsIgnoreCase(resolutionType);
     }
 
     public boolean hasReplacement() {
-        return replacementProduct != null;
+        return "REPLACEMENT".equalsIgnoreCase(resolutionType);
     }
 
-    public boolean isRejected() {
-        return "REJECTED".equalsIgnoreCase(status);
-    }
-
-    /** A return is "processed" once it has moved past the initial PENDING state. */
-    public boolean isProcessed() {
-        return !"PENDING".equalsIgnoreCase(status);
-    }
-
-    /** True when a refund exists and its money has actually been paid out. */
+    
     public boolean isRefundPaid() {
-        return hasRefund() && refundStatus != null
-                && !NOT_PAID_STATUSES.contains(refundStatus.toUpperCase());
-    }
-
-    /** Amount withheld from the customer = original value - refund paid (never negative). */
-    public double getDeduction() {
-        return isRefundPaid() ? Math.max(0, getGrossValue() - refundAmount) : 0;
+        return hasRefund() && "COMPLETED".equalsIgnoreCase(status);
     }
 
     public boolean isReplacementDone() {
-        return hasReplacement() && replacementStatus != null
-                && !NOT_PAID_STATUSES.contains(replacementStatus.toUpperCase());
+        return hasReplacement() && "COMPLETED".equalsIgnoreCase(status);
     }
 
-    // ---------- getters ----------
+ 
+    public double getDeduction() {
+        if (isRefundPaid()) {
+            return deductionAmount;
+        }
+        return 0;
+    }
 
+    
     public int getReturnId() { return returnId; }
-    public int getOrderItemId() { return orderItemId; }
+    public void setReturnId(int returnId) { this.returnId = returnId; }
+
     public int getCustomerId() { return customerId; }
+    public void setCustomerId(int customerId) { this.customerId = customerId; }
+
     public String getCustomerName() { return customerName; }
+    public void setCustomerName(String customerName) { this.customerName = customerName; }
+
     public String getProductName() { return productName; }
-    public int getQuantityRequested() { return quantityRequested; }
+    public void setProductName(String productName) { this.productName = productName; }
+
+    public int getQuantity() { return quantity; }
+    public void setQuantity(int quantity) { this.quantity = quantity; }
+
     public double getUnitPrice() { return unitPrice; }
+    public void setUnitPrice(double unitPrice) { this.unitPrice = unitPrice; }
+
     public String getReason() { return reason; }
-    public LocalDate getRequestDate() { return requestDate; }
+    public void setReason(String reason) { this.reason = reason; }
+
+    public String getRequestDate() { return requestDate; }
+    public void setRequestDate(String requestDate) { this.requestDate = requestDate; }
+
     public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+
     public String getRejectionReason() { return rejectionReason; }
+    public void setRejectionReason(String rejectionReason) { this.rejectionReason = rejectionReason; }
+
     public String getInspectionCondition() { return inspectionCondition; }
-    public String getInspectionResult() { return inspectionResult; }
-    public String getInspectionRemarks() { return inspectionRemarks; }
-    public LocalDate getInspectionDate() { return inspectionDate; }
-    public Double getRefundAmount() { return refundAmount; }
-    public String getRefundStatus() { return refundStatus; }
-    public LocalDate getRefundDate() { return refundDate; }
-    public String getReplacementProduct() { return replacementProduct; }
-    public String getReplacementStatus() { return replacementStatus; }
-    public LocalDate getReplacementDate() { return replacementDate; }
-    public int getFraudAlertCount() { return fraudAlertCount; }
+    public void setInspectionCondition(String inspectionCondition) { this.inspectionCondition = inspectionCondition; }
+
+    public String getResolutionType() { return resolutionType; }
+    public void setResolutionType(String resolutionType) { this.resolutionType = resolutionType; }
+
+    public double getRefundAmount() { return refundAmount; }
+    public void setRefundAmount(double refundAmount) { this.refundAmount = refundAmount; }
+
+    public double getDeductionAmount() { return deductionAmount; }
+    public void setDeductionAmount(double deductionAmount) { this.deductionAmount = deductionAmount; }
+
+    public String getProcessedDate() { return processedDate; }
+    public void setProcessedDate(String processedDate) { this.processedDate = processedDate; }
+
+    public int getAlertCount() { return alertCount; }
+    public void setAlertCount(int alertCount) { this.alertCount = alertCount; }
+
     public int getPendingAlertCount() { return pendingAlertCount; }
+    public void setPendingAlertCount(int pendingAlertCount) { this.pendingAlertCount = pendingAlertCount; }
 }

@@ -5,138 +5,111 @@ import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.Comparator;
 import java.util.List;
+
 
 public class AuditReportExporter {
 
     public static final String DEFAULT_FILE_NAME = "ReturnFlow_Audit_Report.txt";
 
-    private static final int WIDTH = 118;
-
-    /** Writes the report and returns the file that was created. */
+   
     public File export(List<ReturnRecord> returns, List<FraudAlertRecord> alerts,
                        AnalyticsSummary summary, String fileName) throws IOException {
 
         File file = new File(fileName);
 
-        // try-with-resources closes (and flushes) the writer even if an error happens
+       
         try (BufferedWriter out = new BufferedWriter(new FileWriter(file))) {
 
-            writeHeader(out);
+            // ---- header ----
+            writeLine(out, "=".repeat(100));
+            writeLine(out, "RETURNFLOW - AUDIT REPORT");
+            writeLine(out, "Returns, Refunds & Reverse Logistics Management System");
+            writeLine(out, "Generated on : " + LocalDateTime.now().toString().substring(0, 19).replace('T', ' '));
+            writeLine(out, "=".repeat(100));
 
-            writeSection(out, "SECTION 1 - SUMMARY");
+            
+            writeTitle(out, "SECTION 1 - SUMMARY");
             for (String line : summary.summaryLines()) {
                 writeLine(out, line);
             }
 
-            writeSection(out, "SECTION 2 - RETURN LOG");
-            writeReturnTable(out, returns);
+            
+            writeTitle(out, "SECTION 2 - RETURN LOG");
+            writeLine(out, String.format("%-6s %-16s %-22s %-4s %-11s %-10s %-10s %-13s %s",
+                    "RetID", "Customer", "Product", "Qty", "Date", "Status", "Condition",
+                    "Refund (Rs.)", "Deduct (Rs.)"));
+            writeLine(out, "-".repeat(100));
 
-            writeSection(out, "SECTION 3 - FRAUD ALERT LOG");
-            writeAlertTable(out, alerts);
+            for (ReturnRecord r : returns) {
+                String condition = r.getInspectionCondition();
+                if (condition == null) {
+                    condition = "-";                  
+                }
+                String refund = "-";
+                String deduction = "-";
+                if (r.isRefundPaid()) {
+                    refund = String.format("%,.2f", r.getRefundAmount());
+                    deduction = String.format("%,.2f", r.getDeduction());
+                }
+                writeLine(out, String.format("%-6d %-16.16s %-22.22s %-4d %-11s %-10s %-10s %-13s %s",
+                        r.getReturnId(),
+                        r.getCustomerName(),
+                        r.getProductName(),
+                        r.getQuantity(),
+                        r.getRequestDate(),
+                        r.getStatus(),
+                        condition,
+                        refund,
+                        deduction));
+            }
 
+           
+            writeTitle(out, "SECTION 3 - FRAUD ALERT LOG");
+            if (alerts.isEmpty()) {
+                writeLine(out, "No fraud alerts recorded.");
+            } else {
+                writeLine(out, String.format("%-8s %-16s %-6s %-26s %-11s %-10s %s",
+                        "AlertID", "Customer", "RetID", "Rule", "Date", "Status", "Admin remarks"));
+                writeLine(out, "-".repeat(100));
+
+                for (FraudAlertRecord a : alerts) {
+                    String remarks = a.getAdminRemarks();
+                    if (remarks == null) {
+                        remarks = "-";               
+                    }
+                    writeLine(out, String.format("%-8d %-16.16s %-6d %-26.26s %-11s %-10s %s",
+                            a.getAlertId(),
+                            a.getCustomerName(),
+                            a.getReturnId(),
+                            a.getRuleType(),
+                            a.getAlertDate(),
+                            a.getAlertStatus(),
+                            remarks));
+                }
+            }
+
+           
             writeLine(out, "");
-            writeLine(out, Fmt.line('=', WIDTH));
+            writeLine(out, "=".repeat(100));
             writeLine(out, "END OF REPORT");
-            writeLine(out, Fmt.line('=', WIDTH));
-
-        } catch (java.io.UncheckedIOException e) {
-            throw e.getCause();     // unwrap the exception thrown inside a stream lambda
+            writeLine(out, "=".repeat(100));
         }
 
         return file;
     }
 
-    // ------------------------------------------------------------------
-
-    private void writeHeader(BufferedWriter out) throws IOException {
-
-        String time = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
-
-        writeLine(out, Fmt.line('=', WIDTH));
-        writeLine(out, "RETURNFLOW - AUDIT REPORT");
-        writeLine(out, "Returns, Refunds & Reverse Logistics Management System");
-        writeLine(out, "Generated on : " + time);
-        writeLine(out, "Note         : Refunds are simulated; no real financial transactions occur.");
-        writeLine(out, "               Fraud alerts assist manual review and are not proof of fraud.");
-        writeLine(out, Fmt.line('=', WIDTH));
-    }
-
-    private void writeSection(BufferedWriter out, String title) throws IOException {
+   
+    private void writeTitle(BufferedWriter out, String title) throws IOException {
         writeLine(out, "");
-        writeLine(out, Fmt.line('-', WIDTH));
+        writeLine(out, "-".repeat(100));
         writeLine(out, title);
-        writeLine(out, Fmt.line('-', WIDTH));
+        writeLine(out, "-".repeat(100));
     }
 
-    private void writeReturnTable(BufferedWriter out, List<ReturnRecord> returns) throws IOException {
-
-        if (returns.isEmpty()) {
-            writeLine(out, "No return requests recorded.");
-            return;
-        }
-
-        String fmt = "%-6s %-18s %-20s %-4s %-11s %-10s %-10s %-13s %-12s %-4s";
-
-        writeLine(out, String.format(fmt, "RetID", "Customer", "Product", "Qty", "Date",
-                "Status", "Condition", "Refund (Rs.)", "Deduct (Rs.)", "Flag"));
-        writeLine(out, Fmt.line('-', WIDTH));
-
-        // sorted() with a Comparator, then forEach - Streams on the report data
-        returns.stream()
-                .sorted(Comparator.comparingInt(ReturnRecord::getReturnId))
-                .map(r -> String.format(fmt,
-                        r.getReturnId(),
-                        Fmt.cut(r.getCustomerName(), 18),
-                        Fmt.cut(r.getProductName(), 20),
-                        r.getQuantityRequested(),
-                        Fmt.date(r.getRequestDate()),
-                        r.getStatus(),
-                        Fmt.orDash(r.getInspectionCondition()),
-                        r.isRefundPaid() ? String.format("%,.2f", r.getRefundAmount()) : "-",
-                        r.getDeduction() > 0 ? String.format("%,.2f", r.getDeduction()) : "-",
-                        r.getFraudAlertCount() > 0 ? "YES" : "-"))
-                .forEach(line -> writeLineUnchecked(out, line));
-
-        writeLine(out, "");
-        writeLine(out, "Refund/Deduct columns show only refunds that have been paid out.");
-    }
-
-    private void writeAlertTable(BufferedWriter out, List<FraudAlertRecord> alerts) throws IOException {
-
-        if (alerts.isEmpty()) {
-            writeLine(out, "No fraud alerts recorded.");
-            return;
-        }
-
-        String fmt = "%-8s %-18s %-6s %-26s %-11s %-10s %s";
-
-        writeLine(out, String.format(fmt, "AlertID", "Customer", "RetID", "Rule", "Date", "Status", "Admin remarks"));
-        writeLine(out, Fmt.line('-', WIDTH));
-
-        alerts.forEach(a -> writeLineUnchecked(out, String.format(fmt,
-                a.getAlertId(),
-                Fmt.cut(a.getCustomerName(), 18),
-                a.getReturnId(),
-                Fmt.cut(a.getRuleType(), 26),
-                Fmt.date(a.getAlertDate()),
-                a.getAlertStatus(),
-                Fmt.cut(a.getAdminRemarks(), 30))));
-    }
-
+    
     private void writeLine(BufferedWriter out, String text) throws IOException {
         out.write(text);
         out.newLine();
-    }
-
-    /** Lambdas cannot throw checked exceptions, so wrap IOException for use inside forEach. */
-    private void writeLineUnchecked(BufferedWriter out, String text) {
-        try {
-            writeLine(out, text);
-        } catch (IOException e) {
-            throw new java.io.UncheckedIOException(e);
-        }
     }
 }

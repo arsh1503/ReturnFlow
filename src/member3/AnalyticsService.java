@@ -39,19 +39,18 @@ public class AnalyticsService {
                 .mapToDouble(r -> r.getRefundAmount())
                 .sum();
 
-        // getDeduction() already gives 0 for returns that were not refunded
         s.totalDeductionsSaved = returns.stream()
                 .mapToDouble(r -> r.getDeduction())
                 .sum();
 
         s.replacementsCompleted = returns.stream().filter(r -> r.isReplacementDone()).count();
 
-        // ---------------- inspection results ----------------
+     
         s.intactCount    = returns.stream().filter(r -> "INTACT".equals(r.getInspectionCondition())).count();
         s.damagedCount   = returns.stream().filter(r -> "DAMAGED".equals(r.getInspectionCondition())).count();
         s.wrongItemCount = returns.stream().filter(r -> "WRONG_ITEM".equals(r.getInspectionCondition())).count();
 
-        // ---------------- fraud ----------------
+        
         s.totalFraudAlerts = alerts.size();
         s.pendingAlerts    = alerts.stream().filter(a -> a.isPending()).count();
         s.clearedAlerts    = alerts.stream().filter(a -> a.isCleared()).count();

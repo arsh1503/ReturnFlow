@@ -83,12 +83,10 @@ public class AnalyticsSummary {
         return out;
     }
 
-    // 55000 becomes "Rs. 55,000.00"
     private String money(double amount) {
         return String.format("Rs. %,.2f", amount);
     }
 
-    // one line like   "  Total returns processed      : 6"
     private String row(String label, String value) {
         return String.format("  %-38s : %s", label, value);
     }

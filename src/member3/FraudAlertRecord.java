@@ -35,7 +35,6 @@ public class FraudAlertRecord {
         return "APPROVED".equalsIgnoreCase(alertStatus);
     }
 
-    // REJECTED = admin confirmed the fraud
     public boolean isConfirmed() {
         return "REJECTED".equalsIgnoreCase(alertStatus);
     }

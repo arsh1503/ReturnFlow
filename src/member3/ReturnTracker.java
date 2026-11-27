@@ -138,7 +138,7 @@ public class ReturnTracker {
     private void printStage(String state, String name, String detail) {
     System.out.println(" [" + state + "] " + name + " : " + detail);
 }
-    // 55000 becomes "Rs. 55,000.00"
+
     private String money(double amount) {
         return String.format("Rs. %,.2f", amount);
     }
